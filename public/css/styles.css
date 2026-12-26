@@ -173,8 +173,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .hero__title .line > span { display: block; text-wrap: balance; }
 .rotator { position: relative; }
 .rotator em { display: block; }
-.rotator em.is-in { animation: word-in 0.7s var(--ease) both; }
-.rotator em.is-out { position: absolute; inset: 0; animation: word-out 0.5s ease-in both; }
+.rotator em.is-in { animation: word-in 0.7s var(--ease) 0.3s both; }
+.rotator em.is-out { position: absolute; inset: 0; animation: word-out 0.35s ease-in both; }
 
 .hero__desc { max-width: 34rem; margin-block: 1.5rem 2.25rem; font-size: 1.125rem; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: 1rem; }
