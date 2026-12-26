@@ -14,6 +14,9 @@
   const progress = $('#scrollProgress');
   const heroPhoto = $('#heroPhoto');
   const ribbon = $('#ribbon');
+  const band = $('#band');
+  const bandFrame = $('#bandFrame');
+  const bandPhoto = $('img', bandFrame);
   let ticking = false;
 
   function onScroll() {
@@ -26,6 +29,15 @@
     if (calm()) return;
     if (y < vh) heroPhoto.style.transform = `translateY(${y * -0.12}px)`;
     if (y < vh * 2) ribbon.style.transform = `translateX(${y * -0.45}px)`;
+
+    // La franja pasa de recuadro a pantalla completa mientras sube
+    const top = band.getBoundingClientRect().top;
+    if (top < vh && top > -band.offsetHeight) {
+      const t = Math.min(Math.max((vh - top) / (vh * 0.85), 0), 1);
+      const gap = 1 - t;
+      bandFrame.style.clipPath = `inset(${gap * 14}% ${gap * 16}% 0 round ${gap * 12}px)`;
+      bandPhoto.style.transform = `scale(${1 + gap * 0.18})`;
+    }
   }
   window.addEventListener('scroll', () => {
     if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
@@ -72,15 +84,17 @@
   }
   setTimeout(nextWord, 2200);
 
-  /* ── Aparición al hacer scroll ── */
-  const revealObserver = new IntersectionObserver((entries) => {
+  /* ── Iconos: se dibujan una vez al entrar en pantalla ── */
+  const drawObserver = new IntersectionObserver((entries) => {
     entries.filter((e) => e.isIntersecting).forEach((entry, i) => {
-      entry.target.style.setProperty('--delay', `${Math.min(i, 4) * 0.08}s`);
-      entry.target.classList.add('is-visible');
-      revealObserver.unobserve(entry.target);
+      entry.target.style.setProperty('--delay', `${Math.min(i, 5) * 0.09}s`);
+      entry.target.classList.add('is-drawn');
+      drawObserver.unobserve(entry.target);
     });
-  }, { rootMargin: '0px 0px -8% 0px' });
-  $$('.reveal').forEach((el) => revealObserver.observe(el));
+  }, { rootMargin: '0px 0px -10% 0px' });
+  if (!calm()) {
+    $$('.art').forEach((el) => { el.classList.add('will-draw'); drawObserver.observe(el); });
+  }
 
   /* ── Historia: la imagen cambia con el texto que se lee ── */
   const steps = $$('.story__step');
@@ -128,7 +142,7 @@
 
   /* ── Enlace activo del menú ── */
   const navLinks = $$('.nav__link');
-  const linkFor = { inicio: 'inicio', 'quienes-somos': 'quienes-somos', mision: 'quienes-somos', vision: 'quienes-somos', servicios: 'servicios', valores: 'servicios', contacto: 'contacto' };
+  const linkFor = { inicio: 'inicio', 'quienes-somos': 'quienes-somos', mision: 'quienes-somos', vision: 'quienes-somos', servicios: 'servicios', valores: 'servicios', band: 'servicios', contacto: 'contacto' };
   const sectionObserver = new IntersectionObserver((entries) => {
     entries.filter((e) => e.isIntersecting).forEach((entry) => {
       navLinks.forEach((link) => {
@@ -141,34 +155,34 @@
   }, { rootMargin: '-45% 0px -55% 0px' });
   Object.keys(linkFor).forEach((id) => sectionObserver.observe(document.getElementById(id)));
 
-  /* ── Servicios: filtros ── */
+  /* ── Servicios: cada foto filtra su área; pulsarla otra vez muestra todos ── */
   const cards = $$('.service-card');
-  const filters = $$('.filter');
+  const areas = $$('.area');
+  const showAll = $('#showAll');
   const filterStatus = $('#filterStatus');
   cards.forEach((card, i) => { card.style.viewTransitionName = `servicio-${i}`; });
 
+  const pressed = () => areas.find((b) => b.getAttribute('aria-pressed') === 'true');
+
   function applyFilter(area, animate = true) {
+    areas.forEach((b) => b.setAttribute('aria-pressed', b.dataset.filter === area));
     const update = () => {
-      filters.forEach((b) => b.setAttribute('aria-pressed', b.dataset.filter === area));
-      cards.forEach((card) => {
-        card.hidden = area !== 'todos' && !card.dataset.area.split(' ').includes(area);
-        if (animate) card.classList.add('is-visible');
-      });
-      filterStatus.textContent = `${cards.filter((c) => !c.hidden).length} servicios`;
+      cards.forEach((card) => { card.hidden = Boolean(area) && !card.dataset.area.split(' ').includes(area); });
+      showAll.hidden = !area;
+      filterStatus.textContent = `${cards.filter((c) => !c.hidden).length} servicios${area ? ` en el área: ${$('strong', pressed()).textContent}` : ''}`;
     };
     if (animate && document.startViewTransition && !calm()) document.startViewTransition(update);
     else update();
   }
-  filters.forEach((b) => b.addEventListener('click', () => applyFilter(b.dataset.filter)));
+  areas.forEach((b) => b.addEventListener('click', () => {
+    applyFilter(b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.filter);
+  }));
+  showAll.addEventListener('click', () => {
+    const current = pressed();
+    applyFilter(null);
+    if (current) current.focus({ preventScroll: true });
+  });
   $$('[data-go-filter]').forEach((a) => a.addEventListener('click', () => applyFilter(a.dataset.goFilter, false)));
-
-  if (window.matchMedia('(hover: hover)').matches) {
-    cards.forEach((card) => card.addEventListener('pointermove', (e) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
-      card.style.setProperty('--my', `${e.clientY - r.top}px`);
-    }));
-  }
 
   /* ── WhatsApp flotante: oculto en la portada y en contacto ── */
   const waFloat = $('#waFloat');
