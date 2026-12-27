@@ -219,6 +219,28 @@ button, input, textarea { font: inherit; color: inherit; }
 @keyframes word-in { from { transform: translateY(150%); } }
 @keyframes word-out { to { transform: translateY(-150%); } }
 
+/* ═══════════════ ENTRADA CON EL LOGO ═══════════════
+   Aparece el logo, se traza una línea dorada y la pantalla se abre por ella.
+   Dura 1,7 s, no bloquea clics ni scroll y la página carga debajo. */
+.intro__screen { display: none; }
+.intro .intro__screen { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; overflow: hidden; pointer-events: none; animation: intro-end 0s 1.75s forwards; }
+.intro__screen::before, .intro__screen::after { content: ''; position: absolute; left: 0; right: 0; height: calc(50% + 1px); background: var(--bg); }
+.intro__screen::before { top: 0; background: linear-gradient(var(--gold), var(--gold)) 50% 100% / 100% 2px no-repeat var(--bg); animation: intro-up 0.65s var(--ease-mv) 1.05s forwards, intro-line 0.65s var(--ease-mv) 0.4s backwards; }
+.intro__screen::after { bottom: 0; height: calc(50% - 1px); animation: intro-down 0.65s var(--ease-mv) 1.05s forwards; }
+.intro__screen img { position: relative; z-index: 1; width: min(340px, 68vw); margin-bottom: calc(min(340px, 68vw) * 0.62); animation: intro-logo 0.7s var(--ease) 0.05s backwards, intro-out 0.3s ease 0.95s forwards; }
+@keyframes intro-logo { from { opacity: 0; transform: translateY(18px); clip-path: inset(0 100% 0 0); } }
+@keyframes intro-out { to { opacity: 0; transform: translateY(-14px); } }
+@keyframes intro-line { from { background-size: 0 2px; } }
+@keyframes intro-up { to { transform: translateY(-101%); } }
+@keyframes intro-down { to { transform: translateY(101%); } }
+@keyframes intro-end { to { visibility: hidden; } }
+/* El titular espera a que la pantalla empiece a abrirse */
+.intro.js .hero__title .line > span { animation-delay: 1.15s; }
+.intro.js .hero__title .line:nth-child(2) > span { animation-delay: 1.25s; }
+.intro.js .hero__title .line:nth-child(3) > span { animation-delay: 1.35s; }
+.intro.js :is(.hero__desc, .hero__actions, .hero__panel) { animation-delay: 1.5s; }
+.intro.js :is(.hero__photo, .hero__figure) img { animation-delay: 1.05s; }
+
 /* ═══════════════ CINTA ═══════════════ */
 .ribbon { overflow: hidden; padding-block: 1.1rem; border-block: 1px solid var(--line); background: var(--bg-2); }
 .ribbon__track { display: flex; align-items: center; gap: 2.25rem; width: max-content; will-change: transform; }
