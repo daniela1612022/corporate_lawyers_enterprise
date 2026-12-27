@@ -7,7 +7,7 @@
   const calm = () => reducedMotion.matches;
 
   document.documentElement.classList.add('js');
-  $('#year').textContent = new Date().getFullYear();
+  for (const id of ['#year', '#creditYear']) $(id).textContent = new Date().getFullYear();
 
   /* ── Efectos ligados al scroll: una sola lectura por fotograma ── */
   const header = $('#header');
