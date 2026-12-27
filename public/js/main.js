@@ -39,6 +39,8 @@
   const sceneQuery = window.matchMedia('(min-width: 1025px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)');
   const root = document.documentElement;
   const hero = $('.hero');
+  const heroFigure = $('#heroFigure');
+  const heroLayers = [heroPhoto, heroFigure];
   const heroLines = $$('.hero__title .line');
   const heroRest = $$('.hero__desc, .hero__actions, .hero__panel');
   const statement = $('#statement');
@@ -58,6 +60,25 @@
   }));
   const statementWords = $$('span', statement);
 
+  const stats = $('#stats');
+  const ruler = $('#ruler');
+  const yearsFigure = $('#yearsFigure');
+  const ticks = [];
+  for (let n = 2010; n <= new Date().getFullYear(); n += 1) {
+    const tick = document.createElement('i');
+    if (n % 5 === 0) tick.className = 'is-major';
+    ticks.push(tick);
+  }
+  ruler.append(...ticks);
+
+  // El titular se mueve apenas con el puntero, entre la pared y la estatua
+  hero.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || !sceneQuery.matches) return;
+    const x = e.clientX / window.innerWidth - 0.5;
+    const y = e.clientY / window.innerHeight - 0.5;
+    heroLines.forEach((line, i) => { line.style.translate = `${x * (i ? 14 : -26)}px ${y * (i ? 8 : -14)}px`; });
+  });
+
   function layoutScenes() {
     const on = sceneQuery.matches;
     root.classList.toggle('scenes', on);
@@ -66,7 +87,7 @@
       story.style.height = `${travel + window.innerHeight}px`;
     } else {
       story.style.height = '';
-      [heroPhoto, statement, track, year, ...heroLines, ...heroRest, ...statementWords, ...values, ...trackPhotos.map((el) => $('img', el))]
+      [...heroLayers, statement, track, year, ...heroLines, ...heroRest, ...statementWords, ...values, ...trackPhotos.map((el) => $('img', el))]
         .forEach((el) => el.removeAttribute('style'));
     }
   }
@@ -78,12 +99,16 @@
       const t = -heroBox.top / (heroBox.height - vh);
       const close = smooth(clamp(t / 0.6));
       const leave = clamp(t / 0.32);
-      heroPhoto.style.clipPath = `inset(${close * 14}% ${close * 6.5}% ${close * 9}% ${close * 55}% round ${close * 14}px)`;
-      heroPhoto.style.transform = `scale(${1 + close * 0.04})`;
+      const clip = `inset(${close * 14}% ${close * 6.5}% ${close * 9}% ${close * 55}% round ${close * 14}px)`;
+      heroLayers.forEach((el) => {
+        el.style.clipPath = clip;
+        el.style.transform = `scale(${1 + close * 0.04})`;
+      });
       heroPhoto.style.setProperty('--shade', 1 - close * 0.85);
       heroLines.forEach((line, i) => {
-        line.style.transform = `translateX(${-leave * leave * (30 + i * 22)}vw)`;
-        line.style.opacity = 1 - leave;
+        // La primera línea pasa por detrás de la estatua; las otras salen por la izquierda
+        line.style.transform = `translateX(${leave * leave * [46, -52, -64][i]}vw)`;
+        line.style.opacity = 1 - clamp((leave - 0.35) / 0.65);
       });
       heroRest.forEach((el) => {
         el.style.opacity = 1 - clamp(leave * 2);
@@ -128,8 +153,17 @@
     if (calm()) return;
     if (phone.matches) stackCards(vh);
     if (root.classList.contains('scenes')) playScenes(vh);
-    else if (y < vh) heroPhoto.style.transform = `translateY(${y * -0.12}px)`;
+    else if (y < vh) heroLayers.forEach((el) => { el.style.transform = `translateY(${y * -0.12}px)`; });
     if (y < vh * 2) ribbon.style.transform = `translateX(${y * -0.45}px)`;
+
+    // Cifras: la regla avanza de 2010 a hoy y la foto se desplaza dentro del número
+    const figures = stats.getBoundingClientRect();
+    if (figures.top < vh && figures.bottom > 0) {
+      const box = ruler.getBoundingClientRect();
+      const done = clamp((vh * 0.98 - box.top) / (vh * 0.2)) * (ticks.length + 3);
+      ticks.forEach((tick, i) => { tick.style.transform = `scaleY(${0.12 + 0.88 * smooth(clamp((done - i) / 3))})`; });
+      yearsFigure.style.backgroundPositionY = `${clamp((vh - figures.top) / (vh + figures.height)) * 100}%`;
+    }
 
     // La franja pasa de recuadro a pantalla completa mientras sube
     const top = band.getBoundingClientRect().top;
