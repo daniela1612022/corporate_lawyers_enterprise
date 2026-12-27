@@ -1,5 +1,7 @@
 const express = require('express');
 const nodemailer = require('nodemailer');
+const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 
 const PORT = process.env.PORT || 3000;
@@ -115,12 +117,28 @@ app.post('/api/contacto', express.json({ limit: '20kb' }), async (req, res) => {
   }
 });
 
+/* ── Páginas ──
+   Hostinger guarda CSS y JS siete días en el navegador. Cada archivo se enlaza
+   con una huella de su contenido (?v=…) para que un cambio se vea de inmediato. */
+function renderPage(file) {
+  const html = fs.readFileSync(path.join(PUBLIC_DIR, file), 'utf8');
+  return html.replace(/"(\/(?:css|js|assets\/images)\/[^"#?]+\.(?:css|js|svg|webp))/g, (match, url) => {
+    const content = fs.readFileSync(path.join(PUBLIC_DIR, url));
+    return `"${url}?v=${crypto.createHash('sha256').update(content).digest('hex').slice(0, 10)}`;
+  });
+}
+const pages = { home: renderPage('index.html'), notFound: renderPage('404.html') };
+
+app.get(['/', '/index.html'], (req, res) => {
+  res.set('Cache-Control', 'no-cache').type('html').send(pages.home);
+});
+
 /* ── Archivos estáticos (solo public/) ── */
 app.use('/assets', express.static(path.join(PUBLIC_DIR, 'assets'), { maxAge: '30d' }));
 app.use(express.static(PUBLIC_DIR));
 
 app.use((req, res) => {
-  res.status(404).sendFile(path.join(PUBLIC_DIR, '404.html'));
+  res.status(404).type('html').send(pages.notFound);
 });
 
 app.use((err, req, res, next) => {

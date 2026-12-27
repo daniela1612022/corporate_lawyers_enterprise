@@ -19,6 +19,18 @@
   const bandPhoto = $('img', bandFrame);
   let ticking = false;
 
+  // Teléfono: la tarjeta que queda debajo retrocede mientras la siguiente la cubre
+  const phone = window.matchMedia('(max-width: 820px)');
+  const stack = $$('.story__step');
+  function stackCards(vh) {
+    const tops = stack.map((card) => card.getBoundingClientRect().top);
+    stack.slice(0, -1).forEach((card, i) => {
+      const covered = Math.min(Math.max(1 - (tops[i + 1] - tops[i]) / (vh * 0.7), 0), 1);
+      card.style.transform = `scale(${1 - covered * 0.06})`;
+    });
+  }
+  phone.addEventListener('change', () => stack.forEach((card) => { card.style.transform = ''; }));
+
   function onScroll() {
     ticking = false;
     const y = window.scrollY;
@@ -27,6 +39,7 @@
     header.classList.toggle('is-scrolled', y > 40);
     progress.style.transform = `scaleX(${max > 0 ? Math.min(y / max, 1) : 0})`;
     if (calm()) return;
+    if (phone.matches) stackCards(vh);
     if (y < vh) heroPhoto.style.transform = `translateY(${y * -0.12}px)`;
     if (y < vh * 2) ribbon.style.transform = `translateX(${y * -0.45}px)`;
 
@@ -184,14 +197,54 @@
   });
   $$('[data-go-filter]').forEach((a) => a.addEventListener('click', () => applyFilter(a.dataset.goFilter, false)));
 
-  /* ── WhatsApp flotante: oculto en la portada y en contacto ── */
+  /* ── Hoja inferior: detalle de servicios y secciones en teléfono ── */
+  const sheet = $('#sheet');
+  const sheetCta = $('#sheetCta');
+
+  function openSheet(button) {
+    const source = document.getElementById(button.dataset.sheet);
+    const holder = button.closest('.service-card, .story__step');
+    const icon = $('.art', holder);
+    $('#sheetTitle').textContent = $('h2, h3', holder).textContent;
+    $('#sheetIcon').replaceChildren(...(icon ? [icon.cloneNode(true)] : []));
+    $('#sheetBody').replaceChildren(...(source.matches('p') ? [source] : [...source.children]).map((el) => {
+      const copy = el.cloneNode(true);
+      copy.removeAttribute('id');
+      return copy;
+    }));
+    sheetCta.dataset.topic = button.dataset.topic || '';
+    sheet.showModal();
+    sheet.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => sheet.classList.add('is-open'));
+  }
+  function closeSheet() {
+    if (!sheet.open) return;
+    sheet.classList.remove('is-open');
+    document.body.style.overflow = '';
+    setTimeout(() => sheet.close(), calm() ? 0 : 300);
+  }
+  $$('[data-sheet]').forEach((b) => b.addEventListener('click', () => openSheet(b)));
+  $('#sheetClose').addEventListener('click', closeSheet);
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
+  sheet.addEventListener('cancel', (e) => { e.preventDefault(); closeSheet(); });
+  sheetCta.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (sheetCta.dataset.topic) form.elements.subject.value = sheetCta.dataset.topic;
+    sheet.classList.remove('is-open');
+    document.body.style.overflow = '';
+    sheet.close();
+    $('#contacto').scrollIntoView();
+  });
+
+  /* ── WhatsApp flotante: oculto en la portada, en contacto y, en teléfono, sobre las tarjetas ── */
   const waFloat = $('#waFloat');
-  const covered = new Set(['inicio']);
+  const covered = new Set([$('#inicio')]);
   const waObserver = new IntersectionObserver((entries) => {
-    entries.forEach((e) => covered[e.isIntersecting ? 'add' : 'delete'](e.target.id));
+    entries.forEach((e) => covered[e.isIntersecting ? 'add' : 'delete'](e.target));
     waFloat.classList.toggle('is-visible', covered.size === 0);
   }, { rootMargin: '-25% 0px -25% 0px' });
-  ['inicio', 'contacto'].forEach((id) => waObserver.observe(document.getElementById(id)));
+  $$(phone.matches ? '#inicio, #contacto, .story' : '#inicio, #contacto').forEach((el) => waObserver.observe(el));
 
   /* ── Formulario de contacto ── */
   const form = $('#contactForm');
