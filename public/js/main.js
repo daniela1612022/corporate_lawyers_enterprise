@@ -221,7 +221,7 @@
     rotator.append(next);
     setTimeout(nextWord, 1900);
   }
-  setTimeout(nextWord, 2200);
+  setTimeout(nextWord, document.documentElement.classList.contains('intro') ? 3300 : 2200);
 
   /* ── Iconos: se dibujan una vez al entrar en pantalla ── */
   const drawObserver = new IntersectionObserver((entries) => {
