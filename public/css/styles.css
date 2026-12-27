@@ -421,6 +421,10 @@ html:not(.js) .contact__form form { display: none; }
 .footer li a { display: inline-block; padding-block: 0.2rem; overflow-wrap: anywhere; transition: color 0.2s ease; }
 .footer li a:hover { color: var(--gold-light); }
 .footer__legal { padding-block: 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.9rem; color: var(--muted); }
+.footer__credit { display: flex; align-items: center; gap: 0.85rem; padding-block: 0 1.5rem; font-size: 0.85rem; color: var(--muted); }
+.footer__credit a { flex: none; padding-block: 0.5rem; transition: opacity 0.2s ease; }
+.footer__credit img { display: block; width: auto; height: 30px; }
+@media (hover: hover) { .footer__credit a:hover { opacity: 0.75; } }
 
 /* ═══════════════ WHATSAPP ═══════════════ */
 .wa-float {
