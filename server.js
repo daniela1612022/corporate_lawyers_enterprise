@@ -127,10 +127,14 @@ function renderPage(file) {
     return `"${url}?v=${crypto.createHash('sha256').update(content).digest('hex').slice(0, 10)}`;
   });
 }
-const pages = { home: renderPage('index.html'), notFound: renderPage('404.html') };
+const pages = { home: renderPage('index.html'), legal: renderPage('legal.html'), notFound: renderPage('404.html') };
 
 app.get(['/', '/index.html'], (req, res) => {
   res.set('Cache-Control', 'no-cache').type('html').send(pages.home);
+});
+
+app.get(['/legal', '/legal.html'], (req, res) => {
+  res.set('Cache-Control', 'no-cache').type('html').send(pages.legal);
 });
 
 /* ── Archivos estáticos (solo public/) ── */
